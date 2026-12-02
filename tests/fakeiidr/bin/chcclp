@@ -9,6 +9,9 @@ def ap(n, l): open(os.path.join(S, n), "a").write(l + "\n")
 def wr(n, l): open(os.path.join(S, n), "w").write(l)
 def kv(c):
     t = c.split(); return {t[i]: t[i+1] for i in range(0, len(t)-1, 2)}
+# Como el lanzador real: si no se ejecuta desde su directorio (o se fuerza FAKE_IIDR_USAGE) imprime la ayuda de uso y no ejecuta nada.
+if os.environ.get("FAKE_IIDR_USAGE") or os.getcwd() != os.path.dirname(os.path.abspath(__file__)):
+    print("    CHCCLP\n      [-i]            Starts the command line processor in interactive mode.\n      [-f <filename>] Executes a series of commands from file."); sys.exit(0)
 if len(sys.argv) < 3 or sys.argv[1] != "-f": print("uso: chcclp -f archivo"); sys.exit(2)
 conn = False; src = tgt = sub = None; cur = None
 for raw in open(sys.argv[2]).read().split(";"):

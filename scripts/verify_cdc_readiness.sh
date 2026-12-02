@@ -164,8 +164,8 @@ check_database() {  # check_database NOMBRE ROL
   elif [[ -z "$utype" && "$CDC_USER" == "$IFX_USER" ]]; then r_pass "Usuario '$CDC_USER' es el propietario/DBSA del motor"
   else r_fail "Usuario '$CDC_USER' sin DBA en '$db' (tipo: ${utype:-ninguno}). Ejecute: GRANT DBA TO $CDC_USER;"; fi
 
-  tables="$(ifx_query "$db" "SELECT t.tabname FROM systables t WHERE t.tabid >= 100 AND t.tabtype = 'T' AND NOT EXISTS (SELECT 1 FROM sysconstraints c WHERE c.tabid = t.tabid AND c.constrtype = 'P')" 2>/dev/null || true)"
-  if [[ -z "$tables" ]]; then r_pass "Todas las tablas de usuario tienen PRIMARY KEY"
+  tables="$(ifx_query "$db" "SELECT t.tabname FROM systables t WHERE t.tabid >= 100 AND t.tabtype = 'T' AND t.tabname[1,3] <> 'ts_' AND NOT EXISTS (SELECT 1 FROM sysconstraints c WHERE c.tabid = t.tabid AND c.constrtype = 'P')" 2>/dev/null || true)"
+  if [[ -z "$tables" ]]; then r_pass "Todas las tablas de usuario tienen PRIMARY KEY (se excluyen las tablas ts_* de metadatos de IIDR)"
   else r_warn "Tablas sin PRIMARY KEY (IIDR las replica con peor rendimiento/riesgo de duplicados): $(tr '\n' ' ' <<<"$tables")"; fi
 }
 

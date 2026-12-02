@@ -105,9 +105,11 @@ DMCREATEUSER="$AS_DIR/bin/dmcreateuser"
 
 # El Access Server suele instalarse con un usuario normal: se ejecuta como su propietario.
 OWNER="$(stat -c %U "$CHCCLP")"
+# Se ejecuta desde el directorio del Access Server: el directorio actual (p. ej. un clon de git de root, modo 700)
+# puede no ser accesible para el propietario del Access Server y los lanzadores de IIDR lo necesitan.
 as_owner() {  # as_owner COMANDO ARG...   (los argumentos se pasan sin pasar por el shell del usuario)
-  if [[ "$OWNER" == "root" ]]; then "$@"
-  else su -s /bin/bash "$OWNER" -c 'exec "$@"' _ "$@"; fi
+  if [[ "$OWNER" == "root" ]]; then ( cd "$AS_DIR/bin" && "$@" )
+  else su -s /bin/bash "$OWNER" -c 'cd "$1" || exit 1; shift; exec "$@"' _ "$AS_DIR/bin" "$@"; fi
 }
 
 # --- contraseñas -------------------------------------------------------------------------------------------
@@ -145,6 +147,10 @@ run_chcclp() {  # run_chcclp SALIDA < cuerpo   -> guarda la salida (sin contrase
   as_owner "$CHCCLP" -f "$f" > "$out" 2>&1 || rc=$?
   rm -f "$f"
   grep -qE '\[ERR[0-9]+\]' "$out" && rc=1
+  # CHCCLP imprime su ayuda de uso (sin ejecutar nada) cuando no puede leer el script o los argumentos
+  if grep -q 'Starts the command line processor' "$out"; then
+    echo "[ERR] CHCCLP no ejecutó el script (mostró su ayuda de uso). Revise permisos de $TMPD y de $AS_DIR/bin." >> "$out"; rc=1
+  fi
   return "$rc"
 }
 show_out() { grep -vE 'password|^$' "$1" | sed 's/^/    /'; }
@@ -236,7 +242,7 @@ EOF
 cmd_status() {
   header "Estado de la suscripción '$SUB'"
   local out="$TMPD/o.status"
-  run_chcclp "$out" <<EOF || true
+  run_chcclp "$out" <<EOF || { show_out "$out"; die "No se pudo consultar el estado de la suscripción."; }
 $(ctx)
 list table mappings;
 monitor replication;

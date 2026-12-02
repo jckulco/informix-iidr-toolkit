@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.5] — 2026-12-02
+
+### Corregido
+- `iidr_chcclp_demo.sh`: ejecutado con `sudo` desde un directorio inaccesible para el propietario del Access Server, CHCCLP mostraba su ayuda de
+  uso y el error quedaba oculto. Ahora se ejecuta desde `AccessServer/bin` y ese caso se reporta como error; `status` ya no oculta fallos.
+- `verify_cdc_readiness.sh` avisaba de tablas sin PRIMARY KEY (`ts_auth`, `ts_confaud`...) tras configurar IIDR: son tablas de metadatos
+  que `dmconfigurets` crea en cada base; ahora se excluyen (prefijo `ts_`).
+
 ## [1.0.4] — 2026-12-02
 
 ### Añadido

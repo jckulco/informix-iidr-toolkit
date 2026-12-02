@@ -72,6 +72,11 @@ eq  "refresh: código 0"                                  "$rc" "0"
 eq  "refresh: ambas tablas refrescadas"                  "$(grep -c . "$T/state/refreshed")" "2"
 has "refresh: sugiere comparar conteos"                  "$out" "demo_workload.sh counts"
 
+out="$(cd / && run status)"; rc=$?
+eq  "status funciona aunque el directorio actual sea otro"  "$rc" "0"
+out="$(FAKE_IIDR_USAGE=1 run status)"; rc=$?
+eq  "si CHCCLP solo muestra su ayuda de uso, status falla"   "$rc" "1"
+has "el error explica que CHCCLP no ejecutó el script"       "$out" "mostró su ayuda de uso"
 out="$(run status)"
 has "status antes del mirroring: Inactive"               "$out" "Inactive"
 has "status: avisa que no hay métricas"                  "$out" "Sin métricas de actividad"
