@@ -30,7 +30,7 @@
 set -uo pipefail
 umask 077
 
-VERSION_CHECKER="1.0.7"
+VERSION_CHECKER="1.0.8"
 
 usage() { sed -n '2,/^# ====/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' | sed '$d'; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 64; }
@@ -189,7 +189,7 @@ int_norm() { local v="${1%%$'\n'*}"; v="${v%%|*}"; v="${v//[[:space:]]/}"; v="${
 
 onc_get() {  # valor de un parámetro del onconfig (sin comentarios); vacío si no existe
   [[ -r "$ONCFG_PATH" ]] || return 0
-  awk -v p="$1" '$1 == p { if (NF > 1 && $2 !~ /^#/) { sub(/^[^[:space:]]+[[:space:]]+/, ""); sub(/[[:space:]]*#.*$/, ""); print }; exit }' "$ONCFG_PATH"
+  awk -v p="$1" '$1 == p { if (NF > 1 && $2 !~ /^#/) { sub(/^[^[:space:]]+[[:space:]]+/, ""); sub(/[[:space:]]*#.*$/, ""); sub(/[[:space:]]+$/, ""); print }; exit }' "$ONCFG_PATH"
 }
 
 # ------------------------------------------------------------------ chequeos --

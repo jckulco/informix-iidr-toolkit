@@ -323,6 +323,14 @@ out="$("$P" "${PA[@]}" 2>&1)"
 has "prereqs: both muestra severidad por rol"           "$out" "(source: FAIL / target: WARN)"
 cp -p "$T/onconfig.bak" "$I/etc/onconfig.ifxtest"
 
+# valores del onconfig con espacios al final (caso real) no deben dar falsos FAIL
+cp -p "$I/etc/onconfig.ifxtest" "$T/onconfig.bak"
+sed -i -E 's/^(SBSPACENAME|DBSPACETEMP)[[:space:]]+(\S+)$/\1 \2          /' "$I/etc/onconfig.ifxtest"
+out="$("$P" "${PA[@]}" --role source 2>&1)"; rc=$?
+has "prereqs: SBSPACENAME con espacios finales se lee bien" "$out" "SBSPACENAME=sbspace1 (existe y es sbspace)"
+has "prereqs: DBSPACETEMP con espacios finales se lee bien" "$out" "DBSPACETEMP=tempdbs1 (dbspaces temporales"
+cp -p "$T/onconfig.bak" "$I/etc/onconfig.ifxtest"
+
 # negativos: usuario sin DBA, base inexistente, argumentos inválidos
 out="$("$P" "${PA[@]}" --db cdcsrc --cdc-user nadie 2>&1)"; rc=$?
 eq  "prereqs: usuario sin DBA => código 1"              "$rc" "1"

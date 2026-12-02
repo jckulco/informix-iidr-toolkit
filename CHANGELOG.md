@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.8] — 2026-12-02
+
+### Corregido
+- `check_ifx_prereqs.sh`: los valores del onconfig con espacios al final (SBSPACENAME, DBSPACETEMP...) daban un FAIL/WARN falso
+  ("el espacio no existe"). Detectado en la primera corrida en un servidor real. Nueva prueba con valores rellenados.
+
 ## [1.0.7] — 2026-12-02
 
 ### Añadido
