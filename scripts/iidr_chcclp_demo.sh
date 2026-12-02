@@ -109,7 +109,12 @@ OWNER="$(stat -c %U "$CHCCLP")"
 # puede no ser accesible para el propietario del Access Server y los lanzadores de IIDR lo necesitan.
 as_owner() {  # as_owner COMANDO ARG...   (los argumentos se pasan sin pasar por el shell del usuario)
   if [[ "$OWNER" == "root" ]]; then ( cd "$AS_DIR/bin" && "$@" )
-  else su -s /bin/bash "$OWNER" -c 'cd "$1" || exit 1; shift; exec "$@"' _ "$AS_DIR/bin" "$@"; fi
+  else
+    # El comando viaja como UNA sola cadena (-c) con cada argumento escapado: si se pasaran como argumentos de su,
+    # opciones como "-f" las interpretaría su (--fast) en lugar del programa.
+    local cmdline; cmdline="cd $(printf '%q' "$AS_DIR/bin") && exec $(printf '%q ' "$@")"
+    su -s /bin/bash "$OWNER" -c "$cmdline"
+  fi
 }
 
 # --- contraseñas -------------------------------------------------------------------------------------------

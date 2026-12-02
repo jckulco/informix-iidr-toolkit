@@ -87,6 +87,22 @@ has "status: Mirror Continuous"                          "$out" "Mirror Continuo
 has "status: mapeos Active"                              "$out" "Active"
 has "status: muestra métricas de actividad"              "$out" "Target apply inserts"
 
+# --- Access Server instalado por un usuario que NO es root (caso real): se ejecuta con su, sin que su se trague "-f" ---
+if ! id ifxfake >/dev/null 2>&1 && useradd -M -s /bin/bash ifxfake 2>/dev/null; then
+  trap 'userdel ifxfake >/dev/null 2>&1; rm -rf "$T"' EXIT
+  chmod 755 "$T"; chown -R ifxfake "$T/as"; rm -rf "$T/state"; mkdir -p "$T/state"; chown ifxfake "$T/state"; chmod 755 "$T/state"
+  out="$(run user --as-user admin2)"; rc=$?
+  eq  "propietario no root: user (dmcreateuser) funciona"   "$rc" "0"
+  out="$(run setup)"; rc=$?
+  eq  "propietario no root: setup funciona (su conserva -f)" "$rc" "0"
+  has "propietario no root: se registran los datastores"     "$out" "Datastore 'ifx_source' registrado"
+  out="$(cd / && run status)"; rc=$?
+  eq  "propietario no root: status funciona desde otro directorio" "$rc" "0"
+  eq  "propietario no root: los scripts temporales no sobran" "$(find /var/tmp -maxdepth 1 -name 'ifxchcclp.*' 2>/dev/null | wc -l)" "0"
+else
+  echo "  (se omite la prueba con propietario no root: no se pudo crear el usuario de prueba)"
+fi
+
 echo
 printf 'CHCCLP: %s PASS, %s FAIL\n' "$PASS" "$FAIL"
 (( FAIL == 0 ))

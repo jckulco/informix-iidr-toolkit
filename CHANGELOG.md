@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.6] — 2026-12-02
+
+### Corregido
+- `iidr_chcclp_demo.sh`: con el Access Server instalado por un usuario distinto de root, `su` interpretaba el `-f` de `chcclp` como opción propia
+  (`--fast`) y CHCCLP mostraba su ayuda sin ejecutar nada. El comando ahora se pasa a `su -c` como una sola cadena escapada. Nueva prueba con propietario no root.
+
 ## [1.0.5] — 2026-12-02
 
 ### Corregido
