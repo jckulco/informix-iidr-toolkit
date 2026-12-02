@@ -1,0 +1,80 @@
+# =============================================================================
+# toolkit.conf.example — Configuración del Informix IIDR Toolkit
+#
+# Uso:
+#   cp config/toolkit.conf.example config/toolkit.conf
+#   chmod 600 config/toolkit.conf
+#   sudo ./scripts/install_informix_1210.sh --yes
+#
+# Reglas:
+#   * El archivo se carga con `source` de bash: no escriba código en él y use
+#     COMILLAS en cualquier valor con ';' o espacios (ej. EXTRA_ONCONFIG).
+#   * Precedencia: variable de entorno > este archivo > valor por defecto.
+#   * Debe ser propiedad de root (o del usuario actual) y NO escribible por
+#     grupo/otros; si no, el toolkit se niega a cargarlo.
+#   * Todas las variables son opcionales: sin archivo se usan los defaults.
+#   * Las contraseñas NO se ponen aquí: si no se definen, se generan aleatorias
+#     y se guardan en CREDENTIALS_FILE (modo 600).
+# =============================================================================
+
+# --- Medios de instalación (ver media/README.md) ------------------------------
+MEDIA_DIR=/opt/ifx_media          # carpeta con el .tar del servidor y el paquete de licencia
+#IDS_MEDIA=                             # ruta explícita al .tar/.tgz/.zip del servidor (si hay varios)
+#LIC_MEDIA=                             # ruta explícita al paquete de licencia (.zip/.tar/.jar)
+STAGE_DIR=/opt/informix_stage           # área temporal de desempaquetado (se borra al final)
+#KEEP_STAGE=no                          # yes = conservar el área temporal para depurar
+
+# --- Licenciamiento ------------------------------------------------------------
+# required : falla si no hay paquete de licencia o la edición no coincide
+# auto     : aplica la licencia si existe; si no, continúa y avisa
+# skip     : no toca la licencia (p. ej. ya aplicada o edición Developer)
+LICENSE_MODE=auto
+#EXPECTED_EDITION=AEE                   # DE|IE|WE|EE|AEE|E ; vacío = solo informar
+#FORCE_LICENSE=no                       # yes = reaplicar aunque ya conste
+
+# --- Sistema -------------------------------------------------------------------
+INFORMIXDIR=/opt/informix
+IFX_USER=informix
+IFX_GROUP=informix
+#IFX_UID=
+#IFX_GID=
+#IFX_HOME=/home/informix
+CREDENTIALS_FILE=/root/.informix-toolkit/credentials
+SKIP_PREREQ_CHECK=no                   # yes = omitir validación de RAM/disco/puerto
+SKIP_PACKAGES=no                       # yes = no instalar paquetes (host sin repositorios)
+TUNE_OS=yes                            # límites (nofile/nproc) y kernel.shmmax
+OPEN_FIREWALL=auto                     # auto|yes|no : abrir PORT en firewalld/ufw
+
+# --- Instancia -----------------------------------------------------------------
+SERVERNAME=ifxcdc
+SERVERNUM=1
+PORT=9088
+LISTEN_ADDR=auto                       # auto = IP detectada; use 127.0.0.1 para solo local
+DB_LOCALE=en_US.utf8
+CLIENT_LOCALE=en_US.utf8
+
+# --- Almacenamiento (MB) -------------------------------------------------------
+DATA_DIR=/data/informix
+ROOT_SIZE_MB=1536
+DATA_SIZE_MB=2048
+SBSPACE_SIZE_MB=1024
+TEMP_SIZE_MB=512
+LOGFILES=8
+LOGSIZE_MB=50
+PHYSFILE_MB=200
+#EXTRA_ONCONFIG='LOGBUFF=128;NETTYPE=onsoctcp,2,50,NET'   # pares CLAVE=valor separados por ';'
+DB_DBSPACE=datadbs1
+
+# --- IIDR / CDC ------------------------------------------------------------------
+# source = solo BD origen ; target = solo BD destino ; both = ambas (laboratorio / pruebas)
+ROLE=both
+SRC_DB=cdcsrc
+TGT_DB=cdctgt
+#CDC_USER=informix                       # default = IFX_USER; use p. ej. cdcadm para un usuario dedicado (se crea, en el grupo informix = DBSA)
+#CDC_PASS=                              # vacío = aleatoria, guardada en CREDENTIALS_FILE
+CREATE_DEMO_SCHEMA=yes                 # tablas clientes/pedidos + semilla (solo source)
+ENABLE_FULLROWLOGGING=yes              # cdc_set_fullrowlogging sobre las tablas demo
+
+# --- Comportamiento --------------------------------------------------------------
+ASSUME_YES=no                          # equivale a --yes
+FORCE_REINIT=no                        # DESTRUCTIVO: oninit -ivy sobre datos existentes

@@ -1,0 +1,22 @@
+# Medios y licencias de IBM: nunca al repositorio
+media/*
+!media/README.md
+*.tar
+*.tgz
+*.tar.gz
+*.zip
+*.jar
+*.bin
+
+# Configuración y secretos locales
+config/toolkit.conf
+credentials
+*.cred
+*.pass
+
+# Bitácoras y temporales
+*.log
+/tmp/
+.fake/
+.DS_Store
+.bob/
