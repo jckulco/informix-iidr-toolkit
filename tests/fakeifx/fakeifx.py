@@ -239,7 +239,7 @@ def t_ontape(args):
         print("Bad READ/WRITE permissions on archive directory\nProgram over.")
         sys.exit(1)
     open(os.path.join(tape, "%s_%s_L0" % (os.uname().nodename, conf_get("SERVERNUM"))), "w").write("FAKE ARCHIVE\n")
-    print("Archive level 0 completed.")
+    print("Archive level 0 completed.\n\nProgram over.")   # el ontape real también imprime "Program over." al terminar bien
 
 
 # ----------------------------------------------------------------------------- dbaccess

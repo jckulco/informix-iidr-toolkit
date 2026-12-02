@@ -116,13 +116,13 @@ run_level0_archive() {
   local out rc=0 dir="$DATA_DIR/backup" mode
   out="$(as_ifx 'ontape -s -L 0 -d' </dev/null 2>&1)" || rc=$?
   printf '%s\n' "$out"
-  (( rc == 0 )) && ! grep -qiE 'archive failed|Program over' <<<"$out" && return 0
+  (( rc == 0 )) && ! grep -qiE 'archive failed' <<<"$out" && return 0
   if grep -qi 'RWX permission' <<<"$out"; then mode=770
   elif grep -qiE 'Bad READ/WRITE|permission' <<<"$out"; then mode=700
   else return 1; fi
   info "ontape rechazó los permisos de $dir; reintentando con modo $mode..."
   chown "$IFX_USER:$IFX_GROUP" "$dir"; chmod "$mode" "$dir"
-  out="$(as_ifx 'ontape -s -L 0 -d' </dev/null 2>&1)" && ! grep -qiE 'archive failed|Program over' <<<"$out" || { printf '%s\n' "$out"; return 1; }
+  out="$(as_ifx 'ontape -s -L 0 -d' </dev/null 2>&1)" && ! grep -qiE 'archive failed' <<<"$out" || { printf '%s\n' "$out"; return 1; }
   printf '%s\n' "$out"; ok "Archive nivel 0 completado (directorio de archive con modo $mode)."
 }
 

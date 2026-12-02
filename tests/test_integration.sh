@@ -195,6 +195,7 @@ rm -f "$D"/backup/*_L0; printf 770 > "$ST/ontape_mode"; chmod 700 "$D/backup"
 out="$("$S/configure_cdc.sh" 2>&1)"; rc=$?
 eq  "archive 12.10: configure_cdc termina con 0"        "$rc" "0"
 has "archive 12.10: detecta el rechazo y reintenta"     "$out" "reintentando con modo 770"
+hasnt "archive 12.10: el reintento exitoso no avisa de fallo" "$out" "ontape nivel 0 falló"
 eq  "archive 12.10: directorio quedó en 770"            "$(stat -c %a "$D/backup")" "770"
 eq  "archive 12.10: archive nivel 0 generado"           "$(ls "$D"/backup/*_L0 2>/dev/null | wc -l)" "1"
 rm -f "$ST/ontape_mode"; chmod 700 "$D/backup"

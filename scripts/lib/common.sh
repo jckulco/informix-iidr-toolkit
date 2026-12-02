@@ -17,7 +17,7 @@
 if [[ -n "${_IIDR_TK_COMMON:-}" ]]; then return 0; fi
 _IIDR_TK_COMMON=1
 
-TK_VERSION="1.0.2"
+TK_VERSION="1.0.3"
 
 # Los directorios y archivos del toolkit deben ser legibles por el usuario del motor aunque root use umask 077
 # (frecuente en servidores endurecidos). Los secretos se protegen con chmod explícito (credenciales, bitácoras).

@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.3] — 2026-12-02
+
+### Corregido
+- Un `ontape` nivel 0 exitoso (que imprime "Program over.") se reportaba como fallo tras el reintento con modo 770. Ahora solo "Archive failed" cuenta como error.
+
 ## [1.0.2] — 2026-12-02
 
 ### Corregido
