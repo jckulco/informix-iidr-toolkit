@@ -230,8 +230,14 @@ def t_ontape(args):
     tape = conf_get("TAPEDEV")
     if not os.path.isdir(tape):
         die("ontape: TAPEDEV no es un directorio")
-    if mode_of(tape) != 0o700:
-        die("ontape: Bad READ/WRITE permissions on archive directory")
+    # Modo exigido: 700 (estilo 14.10) o 770 (estilo 12.10, según el archivo de estado ontape_mode)
+    need = int(rd("ontape_mode").strip() or "700", 8)
+    if mode_of(tape) != need:
+        if need == 0o770:
+            print("Directory must have RWX permission for owner/group informix %s/ \nArchive failed - function open archive tape failed code -1 errno 0 \n\nProgram over." % tape)
+            sys.exit(1)
+        print("Bad READ/WRITE permissions on archive directory\nProgram over.")
+        sys.exit(1)
     open(os.path.join(tape, "%s_%s_L0" % (os.uname().nodename, conf_get("SERVERNUM"))), "w").write("FAKE ARCHIVE\n")
     print("Archive level 0 completed.")
 

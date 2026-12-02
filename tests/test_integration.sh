@@ -88,7 +88,8 @@ has "--plan detecta el medio del servidor"              "$out" "iif.12.10.FC15W1
 has "--plan detecta el paquete de licencia"             "$out" "INFM_LIC_12.10_AEE.zip"
 
 # --- 1. instalación completa --------------------------------------------------------------------------
-"$S/install_informix_1210.sh" --yes > "$T/install1.out" 2>&1; rc=$?
+# root con umask 077 (servidores endurecidos): el toolkit no debe crear nada ilegible para el usuario del motor
+( umask 077; "$S/install_informix_1210.sh" --yes > "$T/install1.out" 2>&1 ); rc=$?
 eq "instalación completa: código de salida 0"           "$rc" "0"
 [[ $rc -ne 0 ]] && sed 's/^/    | /' "$T/install1.out" | tail -40
 I="$T/informix"; D="$T/data"; ST="$I/.fake/state"
@@ -147,6 +148,9 @@ eq "bitácora modo 600"                                  "$(stat -c %a "$(ls "$L
 yes_ "el entorno del usuario se carga (.informix_env)"  grep -q 'INFORMIXSERVER=ifxtest' "$T/home-informix/.informix_env"
 yes_ "perfil global creado"                             grep -q 'INFORMIXSERVER=ifxtest' /etc/profile.d/informix.sh
 yes_ "unidad systemd generada"                          grep -q 'ExecStart=/usr/local/libexec/informix-toolkit/ifx_service.sh start' /etc/systemd/system/informix.service
+eq   "libexec accesible por el motor (755)"             "$(stat -c %a /usr/local/libexec/informix-toolkit)" "755"
+yes_ "informix puede ejecutar el envoltorio de servicio" su -s /bin/bash - informix -c 'test -x /usr/local/libexec/informix-toolkit/ifx_service.sh'
+eq   "perfil global legible (644)"                      "$(stat -c %a /etc/profile.d/informix.sh)" "644"
 yes_ "envoltorio de servicio es ejecutable"             test -x /usr/local/libexec/informix-toolkit/ifx_service.sh
 yes_ "área temporal eliminada"                          test ! -e "$T/stage"
 has  "la instalación ejecutó la verificación"           "$(cat "$T/install1.out")" "FAIL: 0"
@@ -185,6 +189,15 @@ sed -i 's/^SBSPACENAME .*/SBSPACENAME/' "$C"
 out="$("$S/verify_cdc_readiness.sh" 2>&1)"; rc=$?
 eq  "verify detecta SBSPACENAME vacío: código 1"        "$rc" "1"
 sed -i 's/^SBSPACENAME.*/SBSPACENAME sbspace1/' "$C"
+
+# --- 4b. archive: directorio con modo 770 exigido por ontape de 12.10 ----------------------------------------------------
+rm -f "$D"/backup/*_L0; printf 770 > "$ST/ontape_mode"; chmod 700 "$D/backup"
+out="$("$S/configure_cdc.sh" 2>&1)"; rc=$?
+eq  "archive 12.10: configure_cdc termina con 0"        "$rc" "0"
+has "archive 12.10: detecta el rechazo y reintenta"     "$out" "reintentando con modo 770"
+eq  "archive 12.10: directorio quedó en 770"            "$(stat -c %a "$D/backup")" "770"
+eq  "archive 12.10: archive nivel 0 generado"           "$(ls "$D"/backup/*_L0 2>/dev/null | wc -l)" "1"
+rm -f "$ST/ontape_mode"; chmod 700 "$D/backup"
 
 # --- 5. carga de demostración ---------------------------------------------------------------------------------------------
 out="$("$S/demo_workload.sh" counts 2>&1)"

@@ -17,7 +17,11 @@
 if [[ -n "${_IIDR_TK_COMMON:-}" ]]; then return 0; fi
 _IIDR_TK_COMMON=1
 
-TK_VERSION="1.0.0"
+TK_VERSION="1.0.2"
+
+# Los directorios y archivos del toolkit deben ser legibles por el usuario del motor aunque root use umask 077
+# (frecuente en servidores endurecidos). Los secretos se protegen con chmod explícito (credenciales, bitácoras).
+umask 022
 : "${TOOLKIT_ROOT:?TOOLKIT_ROOT debe estar definido antes de cargar common.sh}"
 
 # -----------------------------------------------------------------------------
@@ -443,6 +447,21 @@ ifx_query() {
   fi
   if [[ -f "$f" ]]; then sed 's/|$//' "$f"; rm -f "$f"; fi
   return 0
+}
+
+# int_norm VALOR — normaliza una salida numérica de dbaccess ("5", " 5 ", "5.0", "5|") a un entero; vacío si no lo es
+int_norm() {
+  local v="${1%%$'\n'*}"; v="${v%%|*}"; v="${v//[[:space:]]/}"; v="${v%%.*}"
+  [[ "$v" =~ ^[0-9]+$ ]] && printf '%s' "$v"
+  return 0
+}
+# ifx_count BASE CONSULTA — ejecuta un SELECT COUNT(*) y devuelve un entero (rc 1 si falla o no es numérico)
+ifx_count() {
+  local raw n
+  raw="$(ifx_query "$1" "$2")" || return 1
+  n="$(int_norm "$raw")"
+  [[ -n "$n" ]] || return 1
+  printf '%s' "$n"
 }
 
 db_exists() { local r; r="$(ifx_query sysmaster "SELECT name FROM sysdatabases WHERE name = '$1'")" || return 2; [[ -n "$r" ]]; }

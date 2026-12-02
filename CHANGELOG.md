@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.2] — 2026-12-02
+
+### Corregido
+- Con `umask 077` en root (servidores endurecidos) el directorio del envoltorio de servicio quedaba en modo 700 y systemd fallaba con `203/EXEC Permission denied`. Ahora el toolkit fija `umask 022` y `chmod 755` explícito; los secretos conservan `chmod 600`.
+
+## [1.0.1] — 2026-12-02
+
+Correcciones tras la primera prueba en RHEL 9.9 con Informix 12.10.FC16 Enterprise (medio real).
+
+### Corregido
+- Conteos: `dbaccess` real devolvía valores como `0.0`; la carga semilla se omitía y la verificación de `syscdcv1` fallaba. Nuevo `ifx_count`/`int_norm`.
+- `ontape` nivel 0: en 12.10 exige modo 770 en el directorio de archive (14.10 exige 700). Se prueba y se reintenta según el mensaje.
+- `kernel.shmmax`: en RHEL 9 el valor por defecto (~2^64) desbordaba la aritmética de bash y se *reducía* a 4 GiB. Ahora solo se eleva si es menor.
+- Edición sin sufijo (habitual en Enterprise) ya no genera advertencia en la verificación.
+
 ## [1.0.0] — 2026-12-02
 
 ### Añadido

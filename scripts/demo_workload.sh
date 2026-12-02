@@ -146,7 +146,7 @@ dump_ids() {  # dump_ids TABLA COLUMNA -> archivo temporal con los ids
 }
 
 count_of() {  # count_of BASE TABLA
-  local n; n="$(ifx_query "$1" "SELECT COUNT(*) FROM $2" 2>/dev/null)" || n="?"
+  local n; n="$(ifx_count "$1" "SELECT COUNT(*) FROM $2" 2>/dev/null)" || n="?"
   printf '%s' "${n:-?}"
 }
 

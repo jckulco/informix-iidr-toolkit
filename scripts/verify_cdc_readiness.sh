@@ -138,7 +138,7 @@ check_cdc_api() {
   else r_fail "Base syscdcv1 no existe (ejecute scripts/configure_cdc.sh)"; return; fi
 
   local n
-  n="$(ifx_query syscdcv1 "SELECT COUNT(*) FROM sysprocedures WHERE procname LIKE 'cdc%'" 2>/dev/null || true)"
+  n="$(ifx_count syscdcv1 "SELECT COUNT(*) FROM sysprocedures WHERE procname LIKE 'cdc%'" 2>/dev/null || true)"
   if [[ "${n:-0}" =~ ^[0-9]+$ ]] && (( n > 0 )); then r_pass "syscdcv1 expone $n rutinas cdc_*"
   else r_fail "syscdcv1 no contiene rutinas cdc_* (instalación incompleta de la API CDC)"; fi
 }
@@ -177,7 +177,8 @@ check_edition_hint() {
     DE|IE|WE|EE|AEE|ADE|E)
       r_pass "Sufijo de edición reconocido: $suf ($(edition_name "$suf"))"
       ;;
-    *) r_warn "No se pudo reconocer la edición (sufijo '${suf:-vacío}'). Confirme que su licencia cubre CDC/IIDR (docs/LICENCIAMIENTO.md)." ;;
+    "") r_pass "Build sin sufijo de edición ($ver): es lo habitual en Enterprise; confirme que su contrato cubre CDC/IIDR (docs/LICENCIAMIENTO.md)." ;;
+    *) r_warn "Sufijo de edición no catalogado '$suf'. Confirme que su licencia cubre CDC/IIDR (docs/LICENCIAMIENTO.md)." ;;
   esac
   if [[ -n "$EXPECTED_EDITION" ]]; then
     [[ "$suf" == "$EXPECTED_EDITION" ]] && r_pass "Coincide con EXPECTED_EDITION=$EXPECTED_EDITION" \

@@ -108,6 +108,24 @@ ensure_space() {  # ensure_space TIPO NOMBRE MB   (TIPO: dbspace | temp | sbspac
   return 0
 }
 
+# run_level0_archive — ontape exige un modo concreto en el directorio de archive y varía entre versiones:
+#   12.10: "Directory must have RWX permission for owner/group informix"  -> 770
+#   14.10: "Bad READ/WRITE permissions"                                   -> 700
+# Se prueba el modo actual y, según el mensaje, se alterna una vez.
+run_level0_archive() {
+  local out rc=0 dir="$DATA_DIR/backup" mode
+  out="$(as_ifx 'ontape -s -L 0 -d' </dev/null 2>&1)" || rc=$?
+  printf '%s\n' "$out"
+  (( rc == 0 )) && ! grep -qiE 'archive failed|Program over' <<<"$out" && return 0
+  if grep -qi 'RWX permission' <<<"$out"; then mode=770
+  elif grep -qiE 'Bad READ/WRITE|permission' <<<"$out"; then mode=700
+  else return 1; fi
+  info "ontape rechazó los permisos de $dir; reintentando con modo $mode..."
+  chown "$IFX_USER:$IFX_GROUP" "$dir"; chmod "$mode" "$dir"
+  out="$(as_ifx 'ontape -s -L 0 -d' </dev/null 2>&1)" && ! grep -qiE 'archive failed|Program over' <<<"$out" || { printf '%s\n' "$out"; return 1; }
+  printf '%s\n' "$out"; ok "Archive nivel 0 completado (directorio de archive con modo $mode)."
+}
+
 ensure_storage() {
   header "Almacenamiento (dbspaces / sbspace)"
   local created=0
@@ -125,8 +143,7 @@ ensure_storage() {
   # Archive nivel 0: obligatorio tras crear espacios; también habilita el respaldo de logical logs
   if (( created == 1 )) || ! compgen -G "$DATA_DIR/backup/*_L0" >/dev/null; then
     info "Ejecutando archive nivel 0 (ontape)..."
-    as_ifx 'ontape -s -L 0 -d' </dev/null \
-      || warn "ontape nivel 0 falló. Ejecútelo manualmente: su - $IFX_USER -c 'ontape -s -L 0 -d'"
+    run_level0_archive || warn "ontape nivel 0 falló. Ejecútelo manualmente: su - $IFX_USER -c 'ontape -s -L 0 -d'"
   else
     ok "Ya existe un archive nivel 0 en $DATA_DIR/backup."
   fi
@@ -195,7 +212,7 @@ apply_schema() {  # apply_schema BASE
 
 seed_source() {
   local n
-  n="$(ifx_query "$SRC_DB" "SELECT COUNT(*) FROM clientes")"
+  n="$(ifx_count "$SRC_DB" "SELECT COUNT(*) FROM clientes")" || die "No se pudo contar las filas de clientes en '$SRC_DB'."
   if [[ "${n:-0}" == "0" ]]; then
     ifx_sql "$SRC_DB" < "$TOOLKIT_ROOT/sql/02_demo_seed.sql" >/dev/null || die "Falló la carga semilla."
     ok "Datos semilla cargados en '$SRC_DB'."

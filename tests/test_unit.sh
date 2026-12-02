@@ -152,6 +152,15 @@ no_  "validate_config: tamaño cero"           v ROOT_SIZE_MB=0
 no_  "validate_config: LICENSE_MODE inválido" v LICENSE_MODE=quizas
 no_  "validate_config: PORT fuera de rango"   v PORT=99999
 
+# --- int_norm / ifx_count (dbaccess real puede devolver "0.0", " 5 " o "5|") ---
+eq "int_norm entero"                 "$(int_norm 42)"        "42"
+eq "int_norm con decimal .0"         "$(int_norm 0.0)"       "0"
+eq "int_norm con espacios"           "$(int_norm '  7 ')"    "7"
+eq "int_norm con delimitador"        "$(int_norm '12|')"     "12"
+eq "int_norm primera línea"          "$(int_norm $'3\n4')"   "3"
+eq "int_norm rechaza texto"          "$(int_norm abc)"       ""
+eq "int_norm rechaza vacío"          "$(int_norm '')"        ""
+
 echo
 printf 'Unitarias: %s PASS, %s FAIL\n' "$PASS" "$FAIL"
 (( FAIL == 0 ))

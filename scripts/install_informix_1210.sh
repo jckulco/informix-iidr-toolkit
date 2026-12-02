@@ -210,7 +210,8 @@ phase_tune_os() {
   chmod 644 "$lim"; ok "Límites de recursos: $lim"
 
   local shmmax; shmmax="$(sysctl -n kernel.shmmax 2>/dev/null || echo 0)"
-  if [[ "$shmmax" =~ ^[0-9]+$ ]] && (( shmmax < 2147483648 )); then
+  # Comparar por longitud de dígitos: en RHEL 9 el valor por defecto es ~2^64 y desbordaría la aritmética de bash.
+  if [[ "$shmmax" =~ ^[0-9]+$ ]] && (( ${#shmmax} < 10 || (${#shmmax} == 10 && shmmax < 2147483648) )); then
     printf 'kernel.shmmax = 4294967296\nkernel.shmall = 1048576\n' > /etc/sysctl.d/90-informix-toolkit.conf
     sysctl -q -p /etc/sysctl.d/90-informix-toolkit.conf >/dev/null 2>&1 || warn "No se pudo aplicar sysctl; reinicie o aplíquelo manualmente."
     ok "kernel.shmmax elevado a 4 GiB (valor previo: $shmmax)"
@@ -470,7 +471,7 @@ phase_service_firewall() {
   step 11 $TOTAL_STEPS "Servicio systemd y firewall"
   local libexec=/usr/local/libexec/informix-toolkit wrapper
   wrapper="$libexec/ifx_service.sh"
-  mkdir -p "$libexec"
+  mkdir -p "$libexec"; chmod 755 "$libexec"
   cat > "$wrapper" <<'EOF'
 #!/bin/bash
 # Generado por informix-iidr-toolkit — envoltorio idempotente para systemd
