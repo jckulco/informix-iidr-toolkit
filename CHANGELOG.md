@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.4] — 2026-12-02
+
+### Añadido
+- `scripts/iidr_chcclp_demo.sh`: crea y opera una suscripción source→target con CHCCLP (sin Management Console ni Windows). Idempotente.
+- Prueba `tests/test_chcclp.sh` con un CHCCLP simulado (`tests/fakeiidr`).
+- `docs/IIDR-SOURCE-TARGET.md` reescrito con el flujo validado en RHEL 9.9 + Informix 12.10.FC16 + IIDR 11.4.0.5
+  (instalación del engine y del Access Server, `dmconfigurets`, política de contraseñas, comandos CHCCLP verificados).
+
 ## [1.0.3] — 2026-12-02
 
 ### Corregido

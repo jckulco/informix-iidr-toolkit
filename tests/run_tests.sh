@@ -7,5 +7,6 @@ echo "== bash -n"; for f in scripts/*.sh scripts/lib/*.sh tests/*.sh tests/fakei
 if command -v shellcheck >/dev/null; then echo "== shellcheck"; shellcheck -x -e SC2034 -S warning scripts/*.sh scripts/lib/*.sh || rc=1; fi
 echo "== unitarias";    bash tests/test_unit.sh        || rc=1
 echo "== integración";  bash tests/test_integration.sh || rc=1
+echo "== chcclp";       bash tests/test_chcclp.sh      || rc=1
 (( rc == 0 )) && echo "TODO OK" || echo "HAY FALLOS"
 exit $rc

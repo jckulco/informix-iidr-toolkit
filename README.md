@@ -43,6 +43,7 @@ sudo ./scripts/demo_workload.sh                  # carga de prueba para ver repl
 | `scripts/configure_cdc.sh` | Espacios, `syscdcv1`, usuario IIDR, bases, full-row logging (`--fullrowlogging on\|off BD:PROP.TABLA`) |
 | `scripts/verify_cdc_readiness.sh` | Verificación PASS/WARN/FAIL (`--role`, `--strict`); salida 0/1/2 |
 | `scripts/iidr_connection_info.sh` | Datos de conexión y URL JDBC (`--test --env --host --show-password`) |
+| `scripts/iidr_chcclp_demo.sh` | Suscripción de prueba source→target en IIDR solo con CHCCLP (`user`, `setup`, `refresh`, `start`, `status`, `all`) |
 | `scripts/demo_workload.sh` | Carga inicial, inserts/updates/deletes, `trickle`, `counts`, menú |
 | `scripts/uninstall_informix.sh` | Desinstalación gradual (`--remove-install --purge-data --remove-user --all`) |
 | `scripts/lib/common.sh` | Biblioteca común (configuración, validación, utilidades Informix) |
@@ -50,7 +51,7 @@ sudo ./scripts/demo_workload.sh                  # carga de prueba para ver repl
 ## Pruebas
 
 ```bash
-sudo bash tests/run_tests.sh      # sintaxis + shellcheck + 68 unitarias + 136 de integración
+sudo bash tests/run_tests.sh      # sintaxis + shellcheck + unitarias + integración + CHCCLP simulado
 ```
 
 Las pruebas de integración usan un **Informix simulado** (`tests/fakeifx`) porque los medios de IBM no

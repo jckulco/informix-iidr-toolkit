@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+# chcclp SIMULADO: imita los comandos de CHCCLP 11.4 verificados en un servidor real.
+# Estado en $FAKE_IIDR_STATE (directorio). Los errores usan el formato real "[ERR2330]: ...".
+import os, re, sys
+S = os.environ["FAKE_IIDR_STATE"]; os.makedirs(S, exist_ok=True)
+def rd(n): 
+    p = os.path.join(S, n); return open(p).read().split("\n") if os.path.exists(p) else []
+def ap(n, l): open(os.path.join(S, n), "a").write(l + "\n")
+def wr(n, l): open(os.path.join(S, n), "w").write(l)
+def kv(c):
+    t = c.split(); return {t[i]: t[i+1] for i in range(0, len(t)-1, 2)}
+if len(sys.argv) < 3 or sys.argv[1] != "-f": print("uso: chcclp -f archivo"); sys.exit(2)
+conn = False; src = tgt = sub = None; cur = None
+for raw in open(sys.argv[2]).read().split(";"):
+    c = " ".join(raw.split())
+    if not c: continue
+    shown = re.sub(r"password \S+", "password *****", re.sub(r"dbpassword \S+", "dbpassword *****", c))
+    print("Repl > %s;" % shown)
+    ap("log", c)
+    if c.startswith("chcclp session"): continue
+    if c.startswith("connect server"):
+        a = kv(c[len("connect server "):])
+        users = {l.split(":")[0]: l.split(":", 1)[1] for l in rd("users") if l}
+        if a.get("username") not in users: print("[ERR2001]: Invalid user or password."); sys.exit(1)
+        if users[a["username"]] != a.get("password"): print("[ERR2001]: Invalid user or password."); sys.exit(1)
+        conn = True; continue
+    if not conn: print("[ERR1000]: Not connected to Access Server."); sys.exit(1)
+    if c == "disconnect server": conn = False; continue
+    if c == "list access datastores":
+        print("\nDATASTORE        HOSTNAME         PORT")
+        print("---------------- ---------------- ----------------")
+        for l in rd("ds"):
+            if l: n, p = l.split(":"); print("%-16s %-16s %s" % (n, "localhost", p))
+        continue
+    m = re.match(r"add access datastore name (\w+) hostname (\S+) port (\d+)$", c)
+    if m:
+        if m.group(1) in [l.split(":")[0] for l in rd("ds") if l]: print("[ERR2200]: Datastore already exists."); sys.exit(1)
+        if m.group(3) not in os.environ.get("FAKE_IIDR_PORTS", "11001,11002").split(","):
+            print("[ERR2210]: Unable to connect to datastore %s." % m.group(1)); sys.exit(1)
+        ap("ds", "%s:%s" % (m.group(1), m.group(3))); continue
+    if c.startswith("add access connection"):
+        a = kv(c[len("add access connection "):])
+        if a.get("datastore") not in [l.split(":")[0] for l in rd("ds") if l]: print("[ERR2201]: Datastore not found."); sys.exit(1)
+        ap("conns", "%s:%s:%s" % (a["username"], a["datastore"], a["dbuser"])); continue
+    m = re.match(r"connect datastore name (\w+) context (source|target)$", c)
+    if m:
+        if m.group(1) not in [l.split(":")[0] for l in rd("ds") if l]: print("[ERR2201]: Datastore not found."); sys.exit(1)
+        continue
+    m = re.match(r"add subscription name (\w+)$", c)
+    if m:
+        if m.group(1) in rd("subs"): print("[ERR2300]: Subscription already exists."); sys.exit(1)
+        ap("subs", m.group(1)); continue
+    m = re.match(r"select subscription name (\w+)$", c)
+    if m:
+        if m.group(1) not in rd("subs"): print("[ERR2301]: Subscription not found."); sys.exit(1)
+        sub = m.group(1); continue
+    m = re.match(r"add table mapping sourceSchema (\w+) sourceTable (\w+) targetSchema (\w+) targetTable (\w+)$", c)
+    if m:
+        if not sub: print("[ERR2302]: No subscription selected."); sys.exit(1)
+        k = "%s.%s" % (m.group(1), m.group(2))
+        if k in [l.split(":")[0] for l in rd("maps") if l]: print("[ERR2310]: Mapping already exists."); sys.exit(1)
+        ap("maps", "%s:Refresh" % k); continue
+    m = re.match(r"select table mapping sourceSchema (\w+) sourceTable (\w+)$", c)
+    if m:
+        cur = "%s.%s" % (m.group(1), m.group(2))
+        if cur not in [l.split(":")[0] for l in rd("maps") if l]: print("[ERR2311]: Mapping not found."); sys.exit(1)
+        continue
+    if c == "flag refresh":
+        if not cur: print("[ERR2312]: No table mapping selected."); sys.exit(1)
+        ap("flagged", cur); continue
+    if c.startswith("start refresh"):
+        for t in rd("flagged"):
+            if t: ap("refreshed", t)
+        wr("flagged", ""); continue
+    if c == "monitor subscription refresh":
+        print("\nSOURCE TABLE        START TIME     SOURCE ROWS      APPLIED ROWS")
+        for t in rd("refreshed"):
+            if t: print("%-19s %-14s 3                3" % (t, "now"))
+        continue
+    if c == "start mirroring": wr("mirroring", "1"); continue
+    if c == "list table mappings":
+        print("\nSOURCE TABLE        TARGET TABLE        STATUS")
+        for l in rd("maps"):
+            if l: k = l.split(":")[0]; print("%-19s %-19s %s" % (k, k, "Active" if rd("mirroring") and rd("mirroring")[0] == "1" else "Refresh"))
+        continue
+    if c == "monitor replication":
+        st = "Mirror Continuous" if rd("mirroring") and rd("mirroring")[0] == "1" else "Inactive"
+        print("\nSUBSCRIPTION     STATE\n%-16s %s" % (sub or "?", st)); continue
+    if c == "monitor subscription activity":
+        if not (rd("mirroring") and rd("mirroring")[0] == "1"):
+            print("[ERR2330]: Subscription activity statistics are not available for a subscription that is not mirroring."); sys.exit(1)
+        print("    Target apply inserts          0"); continue
+    print("[ERR9999]: Unknown command: %s" % c); sys.exit(1)

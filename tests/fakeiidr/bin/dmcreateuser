@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+# dmcreateuser SIMULADO: usuario nombre descripción contraseña rol manager cambio caducidad
+import os, sys
+S = os.environ["FAKE_IIDR_STATE"]; os.makedirs(S, exist_ok=True)
+if len(sys.argv) != 9: print("Incorrect number of parameters."); sys.exit(1)
+p = os.path.join(S, "users")
+ex = [l.split(":")[0] for l in open(p).read().split("\n") if l] if os.path.exists(p) else []
+if sys.argv[1] in ex: print("User already exists."); sys.exit(1)
+open(p, "a").write("%s:%s\n" % (sys.argv[1], sys.argv[4]))
