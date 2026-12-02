@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado semántico.
 
+## [1.0.7] — 2026-12-02
+
+### Añadido
+- `scripts/check_ifx_prereqs.sh`: verificador **autónomo y de solo lectura** para un servidor con Informix 12.10 ya instalado (p. ej. 12.10.FC14X2).
+  Un solo archivo (no depende del toolkit). Autodetecta INFORMIXDIR/servidor/onconfig/usuario (proceso `oninit`, perfil global o flags),
+  evalúa por separado **source** y **target** (`--role`), muestra cómo corregir cada FAIL y emite veredicto APTO / APTO CON ADVERTENCIAS / NO APTO.
+  Códigos de salida 0/1/2/64. Sin `ss`/`netstat` lee `/proc/net/tcp`. Cubierto por 35 pruebas nuevas de integración (casos sanos y negativos).
+
 ## [1.0.6] — 2026-12-02
 
 ### Corregido

@@ -42,6 +42,7 @@ sudo ./scripts/demo_workload.sh                  # carga de prueba para ver repl
 | `scripts/apply_license.sh` | Aplica/reaplica la licencia (`--media --mode --force --no-restart`) |
 | `scripts/configure_cdc.sh` | Espacios, `syscdcv1`, usuario IIDR, bases, full-row logging (`--fullrowlogging on\|off BD:PROP.TABLA`) |
 | `scripts/verify_cdc_readiness.sh` | Verificación PASS/WARN/FAIL (`--role`, `--strict`); salida 0/1/2 |
+| `scripts/check_ifx_prereqs.sh` | **Autónomo, solo lectura**: ¿este Informix 12.10 existente cumple los prerrequisitos para source/target? (`--role`, `--db`, `--cdc-user`); veredicto por rol |
 | `scripts/iidr_connection_info.sh` | Datos de conexión y URL JDBC (`--test --env --host --show-password`) |
 | `scripts/iidr_chcclp_demo.sh` | Suscripción de prueba source→target en IIDR solo con CHCCLP (`user`, `setup`, `refresh`, `start`, `status`, `all`) |
 | `scripts/demo_workload.sh` | Carga inicial, inserts/updates/deletes, `trickle`, `counts`, menú |
@@ -74,3 +75,17 @@ errores), **no** el comportamiento del motor real. Ver "Limitaciones" en
 ## Licencia
 
 MIT (código del toolkit). El software de IBM se rige por su propio contrato.
+
+
+## Verificar un servidor Informix ya existente
+
+`scripts/check_ifx_prereqs.sh` es un único archivo, de solo lectura, que puede copiarse a cualquier servidor con Informix 12.10 (p. ej. 12.10.FC14X2):
+
+```bash
+scp scripts/check_ifx_prereqs.sh servidor:/tmp/
+sudo /tmp/check_ifx_prereqs.sh --role both --db MIBASE --cdc-user informix
+```
+
+Revisa instalación y permisos de `oninit`, motor On-Line, `sqlhosts`/puerto/firewall, `onconfig` (SBSPACENAME, DBSPACETEMP, logical logs, respaldo de logs),
+`syscdcv1`, y por base: logging, DBA del usuario IIDR y tablas sin PRIMARY KEY. Cada FAIL/WARN incluye cómo corregirlo.
+Salida: 0 apto · 1 hay FAIL · 2 solo WARN con `--strict` · 64 error de uso.

@@ -268,6 +268,13 @@ def select(db, query):
         return [["1", "0", "0"]] if m.group(1) in dbs else []
     if re.match(r"SELECT COUNT\(\*\) FROM sysprocedures WHERE procname LIKE 'cdc%'", q, re.I):
         return [["7"]] if db == "syscdcv1" else [["0"]]
+    if re.match(r"SELECT name, is_sbspace, is_temp FROM sysdbspaces", q, re.I):
+        return [[n, "1" if n.startswith("sbspace") else "0", "1" if n.startswith("temp") else "0"]
+                for n in rd("spaces").split()]
+    if re.match(r"SELECT name FROM sysdatabases WHERE name NOT IN", q, re.I):
+        return [[n] for n in dbs if not n.startswith("sys")]
+    if re.match(r"SELECT COUNT\(\*\) FROM syscolumns", q, re.I):
+        return [["0"]]
     if re.match(r"SELECT COUNT\(\*\) FROM systables WHERE tabid = 1", q, re.I):
         return [["1"]]
     m = re.match(r"SELECT usertype FROM sysusers WHERE username = '(\w+)'", q, re.I)

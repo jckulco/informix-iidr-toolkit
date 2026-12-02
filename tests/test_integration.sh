@@ -271,6 +271,76 @@ has "apply_license explica la diferencia de edición"    "$out" "distinta de EXP
 out="$("$S/apply_license.sh" --mode skip 2>&1)"
 has "apply_license --mode skip"                         "$out" "no se aplica licencia"
 
+# --- 9b. verificador autónomo de prerrequisitos (check_ifx_prereqs.sh) ---------------------------------------------------
+P="$S/check_ifx_prereqs.sh"
+PA=(--informixdir "$I" --server ifxtest --onconfig onconfig.ifxtest --user informix --no-color)
+out="$("$P" "${PA[@]}" --db cdcsrc --db cdctgt --cdc-user cdcadm 2>&1)"; rc=$?
+eq  "prereqs: servidor correcto sale con 0"             "$rc" "0"
+has "prereqs: reconoce la versión"                      "$out" "12.10.FC15W1AEE"
+has "prereqs: motor On-Line"                            "$out" "Motor On-Line"
+has "prereqs: oninit setuid"                            "$out" "oninit setuid root"
+has "prereqs: sqlhosts TCP"                             "$out" "sqlhosts: ifxtest onsoctcp"
+has "prereqs: SBSPACENAME es sbspace"                   "$out" "SBSPACENAME=sbspace1 (existe y es sbspace)"
+has "prereqs: DBSPACETEMP válido"                       "$out" "DBSPACETEMP=tempdbs1"
+has "prereqs: syscdcv1 con rutinas"                     "$out" "syscdcv1 expone 7 rutinas"
+has "prereqs: logging en la base"                       "$out" "Logging de transacciones activo"
+has "prereqs: DBA del usuario CDC"                      "$out" "Usuario 'cdcadm' tiene DBA en 'cdcsrc'"
+has "prereqs: advierte loopback"                        "$out" "Escucha solo en loopback"
+has "prereqs: veredicto SOURCE"                         "$out" "SOURCE"
+has "prereqs: veredicto TARGET"                         "$out" "TARGET"
+hasnt "prereqs: sin FAIL en el servidor sano"           "$out" "[FAIL]"
+before="$(find "$I" "$D" -type f -newer "$T/install1.out" 2>/dev/null | sort | md5sum)"
+
+# autodetección sin variables de entorno (perfil global de Informix)
+out="$(env -i PATH=/usr/bin:/bin "$P" --no-color --role source 2>&1)"; rc=$?
+eq  "prereqs: autodetecta el entorno (perfil global)"   "$rc" "0"
+has "prereqs: autodetección encontró el servidor"       "$out" "servidor 'ifxtest'"
+has "prereqs: sin --db lista bases de usuario"          "$out" "Bases de usuario encontradas"
+
+# --strict convierte WARN en código 2
+"$P" "${PA[@]}" --db cdcsrc --cdc-user cdcadm --strict >/dev/null 2>&1; rc=$?
+eq  "prereqs: --strict con advertencias sale con 2"     "$rc" "2"
+
+# negativos: oninit sin setuid
+chmod 755 "$I/bin/oninit"
+out="$("$P" "${PA[@]}" --db cdcsrc --cdc-user cdcadm 2>&1)"; rc=$?
+eq  "prereqs: oninit sin setuid => código 1"            "$rc" "1"
+has "prereqs: reporta oninit incorrecto"                "$out" "oninit con root:informix modo 755"
+has "prereqs: indica cómo corregir oninit"              "$out" "chmod 6755"
+has "prereqs: veredicto NO APTO"                        "$out" "NO APTO"
+chmod 6755 "$I/bin/oninit"
+
+# negativos: sin SBSPACENAME => FAIL en source, solo WARN en target
+cp -p "$I/etc/onconfig.ifxtest" "$T/onconfig.bak"
+sed -i 's/^SBSPACENAME.*/SBSPACENAME/' "$I/etc/onconfig.ifxtest"
+out="$("$P" "${PA[@]}" --role source 2>&1)"; rc=$?
+eq  "prereqs: source sin SBSPACENAME => código 1"       "$rc" "1"
+has "prereqs: reporta SBSPACENAME vacío"                "$out" "SBSPACENAME vacío"
+out="$("$P" "${PA[@]}" --role target 2>&1)"; rc=$?
+eq  "prereqs: target sin SBSPACENAME => solo advertencia (0)" "$rc" "0"
+has "prereqs: target APTO CON ADVERTENCIAS"             "$out" "APTO CON ADVERTENCIAS"
+out="$("$P" "${PA[@]}" 2>&1)"
+has "prereqs: both muestra severidad por rol"           "$out" "(source: FAIL / target: WARN)"
+cp -p "$T/onconfig.bak" "$I/etc/onconfig.ifxtest"
+
+# negativos: usuario sin DBA, base inexistente, argumentos inválidos
+out="$("$P" "${PA[@]}" --db cdcsrc --cdc-user nadie 2>&1)"; rc=$?
+eq  "prereqs: usuario sin DBA => código 1"              "$rc" "1"
+has "prereqs: indica GRANT DBA"                         "$out" "GRANT DBA TO nadie"
+out="$("$P" "${PA[@]}" --db noexiste 2>&1)"; rc=$?
+eq  "prereqs: base inexistente => código 1"             "$rc" "1"
+has "prereqs: reporta base inexistente"                 "$out" "La base 'noexiste' no existe"
+out="$("$P" "${PA[@]}" --db 'x;DROP' 2>&1)"; rc=$?
+eq  "prereqs: nombre de base inválido => código 64"     "$rc" "64"
+out="$("$P" --role nada 2>&1)"; rc=$?
+eq  "prereqs: rol inválido => código 64"                "$rc" "64"
+has "prereqs: --help documenta --db"                    "$("$P" --help)" "--db BASE"
+
+# solo lectura: no modificó ningún archivo ni dejó temporales
+after="$(find "$I" "$D" -type f -newer "$T/install1.out" 2>/dev/null | sort | md5sum)"
+yes_ "prereqs: no modificó archivos (solo lectura)"     test "$before" = "$after"
+eq   "prereqs: no deja temporales"                      "$(ls -d /tmp/ifxprereq.* 2>/dev/null | wc -l)" "0"
+
 # --- 10. desinstalación ------------------------------------------------------------------------------------------------------------
 out="$("$S/uninstall_informix.sh" --all </dev/null 2>&1)"; rc=$?
 no_ "uninstall --all sin confirmación aborta"           test "$rc" -eq 0
